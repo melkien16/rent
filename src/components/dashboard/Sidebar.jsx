@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import {
   LayoutDashboard,
   Package,
@@ -21,8 +22,6 @@ import {
 import { useAuth } from "../../contexts/AuthContext";
 
 export const Sidebar = ({
-  isCollapsed,
-  onToggle,
   activeSection,
   onSectionChange,
 }) => {
@@ -32,7 +31,7 @@ export const Sidebar = ({
     { id: "overview", label: "Dashboard", icon: LayoutDashboard },
     { id: "rentals", label: "My Rentals", icon: Package },
     { id: "listings", label: "My Listings", icon: Package },
-    { id: "add-item", label: "Add New Item", icon: Plus },
+    { id: "add-item", label: "Add New Products", icon: Plus },
     { id: "earnings", label: "Earnings", icon: DollarSign },
     { id: "wallet", label: "Wallet & Deposit", icon: Wallet },
     { id: "collateral", label: "Collateral", icon: Shield },
@@ -49,7 +48,7 @@ export const Sidebar = ({
     { id: "users", label: "Manage Users", icon: Users },
     { id: "bookings", label: "Manage Bookings", icon: Calendar },
     { id: "items", label: "Manage Items", icon: Package },
-    { id: "payments", label: "Payments & Commissions", icon: DollarSign },
+    { id: "payments", label: "Payments", icon: DollarSign },
     { id: "subscriptions", label: "Subscriptions", icon: Crown },
     { id: "collateral-approvals", label: "Collateral Approvals", icon: Shield },
     { id: "reports", label: "Reports & Disputes", icon: FileText },
@@ -65,7 +64,7 @@ export const Sidebar = ({
       {/* Header */}
       <div className="p-3 sm:p-4 border-b border-white/10 flex-shrink-0">
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2 sm:space-x-3">
+          <Link to={"/"} className="flex items-center space-x-2 sm:space-x-3">
             <div className="w-6 h-6 sm:w-8 sm:h-8 bg-gradient-to-br from-emerald-400 to-emerald-500 rounded-lg flex items-center justify-center">
               <span className="text-black font-bold text-xs sm:text-sm">
                 RS
@@ -74,7 +73,7 @@ export const Sidebar = ({
             <span className="text-white font-bold text-sm sm:text-base">
               RentSmart
             </span>
-          </div>
+          </Link>
         </div>
       </div>
 
