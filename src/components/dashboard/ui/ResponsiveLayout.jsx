@@ -18,7 +18,7 @@ export const ResponsiveLayout = ({
       </div>
 
       {/* Main Content Area */}
-      <div className="lg:ml-80 transition-all duration-300">
+      <div className="lg:ml-60 transition-all duration-300">
         {/* Header - Fixed on mobile, normal on desktop */}
         <div className="lg:static fixed top-0 left-0 right-0 z-40 lg:z-auto">
           {header}
