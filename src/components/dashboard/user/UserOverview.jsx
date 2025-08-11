@@ -1,13 +1,7 @@
 import React from "react";
 import {
-  DollarSign,
-  Package,
-  Calendar,
-  TrendingUp,
   CreditCard,
   ShoppingBag,
-  Clock,
-  Star,
   ArrowUpRight,
   ArrowDownRight,
   Plus,
