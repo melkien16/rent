@@ -1,4 +1,4 @@
-export const BASE_URL = "http://localhost:5000";
+export const BASE_URL = ""; // use relative path so Vite dev proxy handles CORS in dev
 export const PRODUCTS_URL = "/api/products";
 export const PRODUCTS_TOP_URL = "/api/products/top";
 export const PRODUCTS_ADMIN_URL = "/api/products/admin";
