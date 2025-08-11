@@ -2,22 +2,14 @@ import React from "react";
 import {
   Users,
   Package,
-  DollarSign,
-  TrendingUp,
-  AlertTriangle,
   Activity,
   Shield,
   Star,
   MessageSquare,
   CreditCard,
-  UserCheck,
   ArrowUpRight,
   Eye,
   Settings,
-  Zap,
-  Target,
-  Award,
-  Globe,
 } from "lucide-react";
 import { Card } from "../../ui/Card";
 import { Chart } from "../../ui/Chart";
