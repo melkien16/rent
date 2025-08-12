@@ -1,47 +1,37 @@
-import React from "react";
-import { Camera, Wrench, Projector, Car, Laptop, Hammer } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useGetCategoryQuery } from "../slices/categoriesApiSlice";
+import Loader from "./ui/Loader";
+import { Button } from "./ui/Button";
 
 export const Categories = () => {
   const navigate = useNavigate();
   const categories = [
-    {
-      icon: Camera,
-      name: "Cameras & Video",
-      count: "1,200+",
-      gradient: "from-purple-500 to-pink-500",
-    },
-    {
-      icon: Wrench,
-      name: "Construction Tools",
-      count: "2,800+",
-      gradient: "from-orange-500 to-red-500",
-    },
-    {
-      icon: Projector,
-      name: "Electronics",
-      count: "900+",
-      gradient: "from-blue-500 to-cyan-500",
-    },
-    {
-      icon: Car,
-      name: "Automotive",
-      count: "650+",
-      gradient: "from-green-500 to-emerald-500",
-    },
-    {
-      icon: Laptop,
-      name: "Computers",
-      count: "480+",
-      gradient: "from-indigo-500 to-purple-500",
-    },
-    {
-      icon: Hammer,
-      name: "Home & Garden",
-      count: "1,100+",
-      gradient: "from-yellow-500 to-orange-500",
-    },
+    "from-purple-500 to-pink-500",
+    "from-orange-500 to-red-500",
+    "from-blue-500 to-cyan-500",
+    "from-green-500 to-emerald-500",
+    "from-indigo-500 to-purple-500",
+    "from-yellow-500 to-orange-500",
+    "from-gray-500 to-gray-700",
   ];
+
+  const { data: categoriesData, isLoading, error } = useGetCategoryQuery();
+  if (isLoading) return <Loader />;
+  if (error) return <div>Error loading categories</div>;
+  if (!categoriesData || categoriesData.length === 0) {
+    return (
+      <div className="text-center text-gray-500">No categories available</div>
+    );
+  }
+
+  //fetch only top 6 categories for display by sorting thier count and slicing the array of objects
+  const topCategories = [...categoriesData]
+    .sort((a, b) => parseInt(b.count) - parseInt(a.count))
+    .slice(0, 6)
+    .map((category, index) => ({
+      ...category,
+      gradient: categories[index % categories.length],
+    }));
 
   return (
     <section id="categories" className="py-12 sm:py-16 lg:py-20 bg-gray-900">
@@ -58,14 +48,12 @@ export const Categories = () => {
 
         {/* Categories Grid - Mobile optimized */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-6">
-          {categories.map((category, index) => (
+          {topCategories.map((category, index) => (
             <div
               key={index}
               className="group relative overflow-hidden rounded-2xl bg-white/5 border border-white/10 p-4 sm:p-6 lg:p-8 hover:bg-white/10 transition-all duration-300 cursor-pointer hover:scale-105 min-h-[140px] sm:min-h-[160px] lg:min-h-[180px]"
               onClick={() =>
-                navigate(
-                  `/browse-items?category=${encodeURIComponent(category.name)}`
-                )
+                navigate(`/items?category=${encodeURIComponent(category.name)}`)
               }
             >
               {/* Background Gradient */}
@@ -79,7 +67,7 @@ export const Categories = () => {
                 <div
                   className={`w-10 h-10 sm:w-12 sm:h-12 lg:w-16 lg:h-16 rounded-xl bg-gradient-to-br ${category.gradient} flex items-center justify-center mb-3 sm:mb-4 lg:mb-6 group-hover:scale-110 transition-transform duration-300`}
                 >
-                  <category.icon className="w-5 h-5 sm:w-6 sm:h-6 lg:w-8 lg:h-8 text-white" />
+                  <img src={category.image} alt={""} />
                 </div>
 
                 {/* Text */}
@@ -112,6 +100,16 @@ export const Categories = () => {
               </div>
             </div>
           ))}
+        </div>
+        {/* { Explore more button } */}
+        <div className="mt-8 text-center">
+          <Button
+            variant="outline"
+            className="px-6 sm:px-8 py-3 bg-white/5 border border-white/20 text-white rounded-xl hover:bg-white/10 transition-all duration-300 font-medium text-sm sm:text-base w-full sm:w-auto"
+            onClick={() => navigate("/items")}
+          >
+            View All Categories
+          </Button>
         </div>
       </div>
     </section>
