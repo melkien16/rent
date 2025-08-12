@@ -458,10 +458,10 @@ export const ProductDetail = ({ onBack }) => {
                   disabled={
                     !selectedDates.start ||
                     !selectedDates.end ||
-                    product.availability !== "Now"
+                    product.availability !== "Available"
                   }
                 >
-                  {product.availability === "Now"
+                  {product.availability === "Available"
                     ? "Book Now"
                     : "Currently Unavailable"}
                 </Button>

@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useGetProductsQuery } from "../../slices/productsApiSlice";
 import Loader from "../ui/Loader";
+import { useGetCategoryQuery } from "../../slices/categoriesApiSlice";
 
 import {
   Search,
@@ -18,37 +19,41 @@ import { Card } from "../ui/Card";
 import { Navbar } from "../Navbar";
 
 export const ProductBrowse = () => {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const queryParams = new URLSearchParams(location.search);
+
+  // Get initial values from URL query parameters
+  const initialCategory = queryParams.get("category") || "";
+  const initialSearch = queryParams.get("search") || "";
+
   const [viewMode, setViewMode] = useState("grid");
   const [showFilters, setShowFilters] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [filters, setFilters] = useState({
-    categories: [],
+    categories: initialCategory ? [initialCategory] : [],
     priceRange: [0, 1000],
-    status: ["available"],
+    status: [],
     location: "",
     rating: 0,
     sortBy: "newest",
   });
-  const navigate = useNavigate();
 
-  // Fetch products using the API slice
-  const { data: products, isLoading } = useGetProductsQuery();
-  if (isLoading) {
-    return <Loader />;
+  const { data: categoriesData, isLoading: categoriesLoading } =
+    useGetCategoryQuery();
+  const { data: products, isLoading: productsLoading } = useGetProductsQuery();
+
+  if (categoriesLoading || productsLoading) return <Loader />;
+
+  if (!categoriesData || categoriesData.length === 0) {
+    return (
+      <div className="text-center text-gray-500">No categories available</div>
+    );
   }
 
-  // Use products prop instead of internal mock data
   const mockProducts = products || [];
-
-  const categories = [
-    "Cameras",
-    "Tools",
-    "Electronics",
-    "Automotive",
-    "Sports",
-    "Home & Garden",
-  ];
-  const statusOptions = ["available", "rented", "maintenance"];
+  const categories = categoriesData.map((cat) => cat.name);
+  const statusOptions = ["available", "Available Soon", "Rented"];
 
   const handleCategoryChange = (category) => {
     setFilters((prev) => ({
@@ -68,30 +73,31 @@ export const ProductBrowse = () => {
     }));
   };
 
-  // Filtering logic for new product shape
   const filteredProducts = mockProducts.filter((product) => {
     const matchesSearch =
       product.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       product.description.toLowerCase().includes(searchQuery.toLowerCase());
+
     const matchesCategory =
       filters.categories.length === 0 ||
-      filters.categories.includes(product.category);
+      filters.categories.includes(product.category?.name || product.category);
+
     const matchesPrice =
       product.price >= filters.priceRange[0] &&
       product.price <= filters.priceRange[1];
+
     const matchesRating = product.rating >= filters.rating;
+
     const matchesAvailability =
-      !filters.status ||
       filters.status.length === 0 ||
-      filters.status.includes(
-        product.availability === "Now"
-          ? "available"
-          : product.availability.toLowerCase()
-      );
-    // Optionally, add location filter if you want
+      filters.status
+        .map((s) => s.toLowerCase())
+        .includes(product.availability.toLowerCase());
+
     const matchesLocation =
       !filters.location ||
       product.location.toLowerCase().includes(filters.location.toLowerCase());
+
     return (
       matchesSearch &&
       matchesCategory &&
@@ -100,6 +106,23 @@ export const ProductBrowse = () => {
       matchesAvailability &&
       matchesLocation
     );
+  });
+
+  const sortedProducts = [...filteredProducts].sort((a, b) => {
+    switch (filters.sortBy) {
+      case "price_low":
+        return a.price - b.price;
+      case "price_high":
+        return b.price - a.price;
+      case "rating":
+        return b.rating - a.rating;
+      case "popular":
+        // Replace with your actual popularity field or fallback
+        return (b.reviews || 0) - (a.reviews || 0);
+      case "newest":
+      default:
+        return new Date(b.createdAt) - new Date(a.createdAt);
+    }
   });
 
   return (
@@ -222,7 +245,7 @@ export const ProductBrowse = () => {
                     Price Range (per day)
                   </h4>
                   <div className="space-y-3">
-                    <div className="flex items-center space-x-2">
+                    <div className="flex flex-col">
                       <input
                         type="number"
                         value={filters.priceRange[0]}
@@ -238,7 +261,7 @@ export const ProductBrowse = () => {
                         className="flex-1 px-3 py-2 bg-white/5 border border-white/20 rounded-lg text-white text-sm focus:outline-none focus:border-emerald-400"
                         placeholder="Min"
                       />
-                      <span className="text-gray-400">to</span>
+                      <span className="text-gray-400 text-center">to</span>
                       <input
                         type="number"
                         value={filters.priceRange[1]}
@@ -332,7 +355,7 @@ export const ProductBrowse = () => {
                         sortBy: e.target.value,
                       }))
                     }
-                    className="w-full px-3 py-2 bg-white/5 border border-white/20 rounded-lg text-white focus:outline-none focus:border-emerald-400"
+                    className="w-full px-3 py-2 bg-gray-800 border border-white/20 rounded-lg text-white focus:outline-none focus:border-emerald-400 focus:bg-gray-800 focus:text-white"
                   >
                     <option value="newest">Newest First</option>
                     <option value="price_low">Price: Low to High</option>
@@ -346,16 +369,42 @@ export const ProductBrowse = () => {
           )}
 
           {/* Products Grid/List */}
+          {/* sortedProducts*/}
+          {sortedProducts.length === 0 && (
+            <div className="flex flex-col items-center justify-center flex-1 px-6 py-20 text-center">
+              <svg
+                className="w-24 h-24 mb-6 text-gray-400 animate-pulse"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.5}
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M9.75 9.75l4.5 4.5M14.25 9.75l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+              <h2 className="mb-4 text-4xl font-extrabold text-gray-200">
+                No Products Found
+              </h2>
+              <p className="max-w-md text-lg text-gray-400">
+                Sorry, we couldn’t find any products matching your criteria.
+                Please try adjusting your filters or search terms.
+              </p>
+            </div>
+          )}
           <div className="flex-1">
             <div className="mb-6 flex items-center justify-between">
               <p className="text-gray-300">
-                Showing {filteredProducts.length} of {mockProducts.length} items
+                Showing {sortedProducts.length} of {mockProducts.length} items
               </p>
             </div>
 
             {viewMode === "grid" ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 lg:gap-6">
-                {filteredProducts.map((product) => (
+                {sortedProducts.map((product) => (
                   <Card
                     key={product._id}
                     className="group cursor-pointer"
@@ -446,7 +495,7 @@ export const ProductBrowse = () => {
               </div>
             ) : (
               <div className="space-y-4">
-                {filteredProducts.map((product) => (
+                {sortedProducts.map((product) => (
                   <Card
                     key={product._id}
                     className="group cursor-pointer"
