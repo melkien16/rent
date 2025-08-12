@@ -1,36 +1,27 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useSelector, useDispatch } from "react-redux";
+import { useNavigate, Link } from "react-router-dom";
 import {
   Menu,
   X,
   Zap,
   Search,
   Mic,
-  Settings,
   LogOut,
   LayoutDashboard,
   Bell,
   ChevronDown,
   Home,
   Camera,
-  Wrench,
-  Car,
-  Music,
-  BookOpen,
-  Heart,
-  ShoppingCart,
-  User,
   HelpCircle,
-  Star,
   TrendingUp,
   Shield,
-  Clock,
 } from "lucide-react";
 import { Button } from "./ui/Button";
-import { useAuth } from "../contexts/AuthContext";
+import { logout } from "../slices/authSlice";
+import { useLogoutMutation } from "../slices/usersApiSlice";
 
-export const Navbar = ({ onSignInClick, onBrowseClick }) => {
-  const { user, isAuthenticated, logout } = useAuth();
+export const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
@@ -43,6 +34,11 @@ export const Navbar = ({ onSignInClick, onBrowseClick }) => {
   const notificationsRef = useRef(null);
   const recordingIntervalRef = useRef(null);
   const navigate = useNavigate();
+
+  const { userInfo } = useSelector((state) => state.auth);
+
+  const [logoutApi] = useLogoutMutation();
+  const dispatch = useDispatch();
 
   // Mock notifications data
   const notifications = [
@@ -100,23 +96,30 @@ export const Navbar = ({ onSignInClick, onBrowseClick }) => {
 
   const handleDashboardClick = () => {
     setIsUserMenuOpen(false);
-    if (user?.role === "admin") {
+    if (userInfo?.isAdmin === true) {
       navigate("/admin");
     } else {
       navigate("/user");
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setIsUserMenuOpen(false);
-    logout();
+
+    try {
+      await logoutApi().unwrap();
+      navigate("/");
+      dispatch(logout());
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
   };
 
   const handleSearch = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
       // Navigate to search results or browse with query
-      navigate(`/browse-items?search=${encodeURIComponent(searchQuery)}`);
+      navigate(`/items?search=${encodeURIComponent(searchQuery)}`);
     }
   };
 
@@ -150,8 +153,8 @@ export const Navbar = ({ onSignInClick, onBrowseClick }) => {
   };
 
   const navItems = [
-    { name: "Browse", onClick: onBrowseClick, icon: Home },
-    { name: "Support", onClick: () => navigate("/support"), icon: HelpCircle },
+    { name: "Browse", link: "/items", icon: Home },
+    { name: "Support", link: "/support", icon: HelpCircle },
   ];
 
   return (
@@ -311,18 +314,18 @@ export const Navbar = ({ onSignInClick, onBrowseClick }) => {
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center space-x-4">
             {navItems.map((item) => (
-              <button
+              <Link
                 key={item.name}
-                onClick={item.onClick}
+                to={item.link}
                 className="flex items-center space-x-2 px-4 py-2 text-gray-300 hover:text-emerald-400 transition-colors duration-200 font-medium rounded-xl hover:bg-white/10"
               >
                 <item.icon className="w-4 h-4" />
                 <span>{item.name}</span>
-              </button>
+              </Link>
             ))}
 
             {/* Notifications */}
-            {isAuthenticated && (
+            {userInfo && (
               <div className="relative" ref={notificationsRef}>
                 <button
                   onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
@@ -374,11 +377,13 @@ export const Navbar = ({ onSignInClick, onBrowseClick }) => {
             )}
 
             {/* Authentication Section */}
-            {!isAuthenticated ? (
+            {!userInfo ? (
               <div className="flex items-center space-x-3">
-                <Button variant="primary" size="sm" onClick={onSignInClick}>
-                  Sign In
-                </Button>
+                <Link to={"/signin"}>
+                  <Button variant="primary" size="sm">
+                    Sign In
+                  </Button>
+                </Link>
               </div>
             ) : (
               <div className="relative" ref={userMenuRef}>
@@ -389,21 +394,13 @@ export const Navbar = ({ onSignInClick, onBrowseClick }) => {
                   <div className="relative">
                     <img
                       src={
-                        user.avatar ||
+                        userInfo.avatar ||
                         "https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=150"
                       }
-                      alt={user.name}
+                      alt={userInfo.name}
                       className="w-10 h-10 rounded-full object-cover border-2 border-emerald-400/30"
                     />
                     <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-emerald-400 rounded-full border-2 border-black"></div>
-                  </div>
-                  <div className="text-left">
-                    <p className="text-white font-medium text-sm">
-                      {user.name}
-                    </p>
-                    <p className="text-gray-400 text-xs capitalize">
-                      {user.role}
-                    </p>
                   </div>
                   <ChevronDown
                     className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${
@@ -419,19 +416,21 @@ export const Navbar = ({ onSignInClick, onBrowseClick }) => {
                       <div className="flex items-center space-x-3">
                         <img
                           src={
-                            user.avatar ||
+                            userInfo.avatar ||
                             "https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=150"
                           }
-                          alt={user.name}
+                          alt={userInfo.name}
                           className="w-12 h-12 rounded-full object-cover border-2 border-emerald-400/30"
                         />
                         <div>
                           <p className="text-white font-semibold">
-                            {user.name}
+                            {userInfo.name}
                           </p>
-                          <p className="text-gray-400 text-sm">{user.email}</p>
+                          <p className="text-gray-400 text-sm">
+                            {userInfo.email}
+                          </p>
                           <span className="inline-block mt-1 px-2 py-1 bg-emerald-400/20 text-emerald-400 text-xs rounded-full capitalize">
-                            {user.role}
+                            {userInfo.isAdmin ? "Admin" : "User"}
                           </span>
                         </div>
                       </div>
@@ -444,35 +443,7 @@ export const Navbar = ({ onSignInClick, onBrowseClick }) => {
                         <LayoutDashboard className="w-5 h-5" />
                         <span>Dashboard</span>
                       </button>
-                      <button
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="w-full flex items-center space-x-3 px-4 py-3 text-gray-300 hover:text-white hover:bg-white/10 transition-all duration-200"
-                      >
-                        <User className="w-5 h-5" />
-                        <span>Profile</span>
-                      </button>
-                      <button
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="w-full flex items-center space-x-3 px-4 py-3 text-gray-300 hover:text-white hover:bg-white/10 transition-all duration-200"
-                      >
-                        <Heart className="w-5 h-5" />
-                        <span>Favorites</span>
-                      </button>
-                      <button
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="w-full flex items-center space-x-3 px-4 py-3 text-gray-300 hover:text-white hover:bg-white/10 transition-all duration-200"
-                      >
-                        <ShoppingCart className="w-5 h-5" />
-                        <span>My Rentals</span>
-                      </button>
-                      <div className="border-t border-white/10 my-2"></div>
-                      <button
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="w-full flex items-center space-x-3 px-4 py-3 text-gray-300 hover:text-white hover:bg-white/10 transition-all duration-200"
-                      >
-                        <Settings className="w-5 h-5" />
-                        <span>Settings</span>
-                      </button>
+
                       <button
                         onClick={handleLogout}
                         className="w-full flex items-center space-x-3 px-4 py-3 text-gray-300 hover:text-red-400 hover:bg-red-400/10 transition-all duration-200"
@@ -507,49 +478,51 @@ export const Navbar = ({ onSignInClick, onBrowseClick }) => {
           <div className="md:hidden bg-black/95 backdrop-blur-xl border-t border-white/10">
             <div className="px-2 pt-2 pb-3 space-y-1">
               {navItems.map((item) => (
-                <button
-                  key={item.name}
-                  onClick={() => {
-                    item.onClick?.();
-                    setIsMobileMenuOpen(false);
-                  }}
-                  className="flex items-center space-x-2 w-full px-3 py-2 text-gray-300 hover:text-emerald-400 transition-colors rounded-lg hover:bg-white/10"
-                >
-                  <item.icon className="w-4 h-4" />
-                  <span>{item.name}</span>
-                </button>
+                <Link key={item.name} to={item.link}>
+                  <button
+                    key={item.name}
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                    }}
+                    className="flex items-center space-x-2 w-full px-3 py-2 text-gray-300 hover:text-emerald-400 transition-colors rounded-lg hover:bg-white/10"
+                  >
+                    <item.icon className="w-4 h-4" />
+                    <span>{item.name}</span>
+                  </button>
+                </Link>
               ))}
 
               {/* Mobile Authentication */}
-              {!isAuthenticated ? (
+              {!userInfo ? (
                 <div className="px-3 pt-4 space-y-2">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    className="w-full"
-                    onClick={() => {
-                      onSignInClick?.();
-                      setIsMobileMenuOpen(false);
-                    }}
-                  >
-                    Sign In
-                  </Button>
+                  <Link to="/signin">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => {
+                        setIsMobileMenuOpen(false);
+                      }}
+                    >
+                      Sign In
+                    </Button>
+                  </Link>
                 </div>
               ) : (
                 <div className="border-t border-white/10 pt-4 mt-4">
                   <div className="flex items-center space-x-3 px-3 py-2">
                     <img
                       src={
-                        user.avatar ||
+                        userInfo.avatar ||
                         "https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=150"
                       }
-                      alt={user.name}
+                      alt={userInfo.name}
                       className="w-10 h-10 rounded-full object-cover"
                     />
                     <div>
-                      <p className="text-white font-medium">{user.name}</p>
+                      <p className="text-white font-medium">{userInfo.name}</p>
                       <p className="text-gray-400 text-sm capitalize">
-                        {user.role}
+                        {userInfo.isAdmin ? "Admin" : "User"}
                       </p>
                     </div>
                   </div>
@@ -563,27 +536,7 @@ export const Navbar = ({ onSignInClick, onBrowseClick }) => {
                     <LayoutDashboard className="w-4 h-4" />
                     <span>Dashboard</span>
                   </button>
-                  <button
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="w-full text-left px-3 py-2 text-gray-300 hover:text-white transition-colors flex items-center space-x-2"
-                  >
-                    <User className="w-4 h-4" />
-                    <span>Profile</span>
-                  </button>
-                  <button
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="w-full text-left px-3 py-2 text-gray-300 hover:text-white transition-colors flex items-center space-x-2"
-                  >
-                    <Heart className="w-4 h-4" />
-                    <span>Favorites</span>
-                  </button>
-                  <button
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="w-full text-left px-3 py-2 text-gray-300 hover:text-white transition-colors flex items-center space-x-2"
-                  >
-                    <ShoppingCart className="w-4 h-4" />
-                    <span>My Rentals</span>
-                  </button>
+
                   <button
                     onClick={() => {
                       handleLogout();
