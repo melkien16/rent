@@ -2,55 +2,23 @@ import React from "react";
 import { Star, Clock, MapPin } from "lucide-react";
 import { Card } from "./ui/Card";
 import { useNavigate } from "react-router-dom";
+import { useGetProductsQuery } from "../slices/productsApiSlice";
+import Loader from "./ui/Loader";
 
 export const FeaturedRentals = () => {
   const navigate = useNavigate();
-  const featuredItems = [
-    {
-      id: 1,
-      name: "Sony Alpha 7R IV",
-      category: "Camera",
-      price: "$45/day",
-      rating: 4.9,
-      image:
-        "https://images.pexels.com/photos/90946/pexels-photo-90946.jpeg?auto=compress&cs=tinysrgb&w=400",
-      location: "San Francisco",
-      available: true,
-    },
-    {
-      id: 2,
-      name: "DeWalt Cordless Drill",
-      category: "Tools",
-      price: "$25/day",
-      rating: 4.8,
-      image:
-        "https://images.pexels.com/photos/5691606/pexels-photo-5691606.jpeg?auto=compress&cs=tinysrgb&w=400",
-      location: "Los Angeles",
-      available: true,
-    },
-    {
-      id: 3,
-      name: "DJI Mavic Air 2",
-      category: "Drone",
-      price: "$80/day",
-      rating: 4.9,
-      image:
-        "https://images.pexels.com/photos/724921/pexels-photo-724921.jpeg?auto=compress&cs=tinysrgb&w=400",
-      location: "New York",
-      available: false,
-    },
-    {
-      id: 4,
-      name: "Epson PowerLite",
-      category: "Projector",
-      price: "$35/day",
-      rating: 4.7,
-      image:
-        "https://images.pexels.com/photos/2582937/pexels-photo-2582937.jpeg?auto=compress&cs=tinysrgb&w=400",
-      location: "Seattle",
-      available: true,
-    },
-  ];
+  let { data: products, isLoading, error } = useGetProductsQuery();
+
+  if (isLoading) return <Loader />;
+  if (error) return <div className="text-red-500">Error loading products</div>;
+  if (!products || products.length === 0) {
+    return <div className="text-gray-500">No featured rentals available</div>;
+  }
+
+  // fetch only 4 products for featured rentals
+  if (products && products.length > 4) {
+    products = products.slice(0, 4);
+  }
 
   return (
     <section className="py-12 sm:py-16 lg:py-20 bg-gray-900">
@@ -68,16 +36,20 @@ export const FeaturedRentals = () => {
 
         {/* Featured Items Grid - Mobile optimized */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-6">
-          {featuredItems.map((item) => (
+          {products?.map((item) => (
             <Card
-              key={item.id}
+              key={item._id}
               className="group cursor-pointer hover:scale-105 transition-transform duration-300"
-              onClick={() => navigate(`/browse-items/${item.id}`)}
+              onClick={() => navigate(`/items/${item._id}`)}
             >
               {/* Image */}
               <div className="relative mb-3 sm:mb-4 overflow-hidden rounded-xl">
                 <img
-                  src={item.image}
+                  src={
+                    item.images && item.images[0]
+                      ? item.images[0]
+                      : "https://via.placeholder.com/400x300?text=No+Image"
+                  }
                   alt={item.name}
                   className="w-full h-32 sm:h-40 lg:h-48 object-cover transition-transform duration-300 group-hover:scale-110"
                 />
@@ -95,7 +67,7 @@ export const FeaturedRentals = () => {
                 <div className="absolute top-2 sm:top-3 right-2 sm:right-3">
                   <div className="bg-black/60 backdrop-blur-sm px-2 py-1 rounded-lg">
                     <span className="text-emerald-400 font-bold text-xs sm:text-sm">
-                      {item.price}
+                      ${item.price}/{item.priceUnit}
                     </span>
                   </div>
                 </div>
@@ -108,7 +80,7 @@ export const FeaturedRentals = () => {
                     {item.category}
                   </span>
                   <h3 className="text-white font-bold text-sm sm:text-base lg:text-lg line-clamp-2 leading-tight">
-                    {item.name}
+                    {item.title}
                   </h3>
                 </div>
 
@@ -142,7 +114,7 @@ export const FeaturedRentals = () => {
         <div className="text-center mt-10 sm:mt-12">
           <button
             className="px-6 sm:px-8 py-3 bg-white/5 border border-white/20 text-white rounded-xl hover:bg-white/10 transition-all duration-300 font-medium text-sm sm:text-base w-full sm:w-auto"
-            onClick={() => navigate("/browse-items")}
+            onClick={() => navigate("/items")}
           >
             View All Rentals
           </button>

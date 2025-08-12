@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { useParams } from "react-router-dom";
 import {
   ArrowLeft,
   Star,
@@ -10,13 +11,14 @@ import {
   Share2,
   ChevronLeft,
   ChevronRight,
-  User,
   Clock,
   CheckCircle,
   Award,
 } from "lucide-react";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
+import { useGetProductByIdQuery } from "../../slices/productsApiSlice";
+import Loader from "../ui/Loader";
 
 // Mock owner data for demonstration
 const mockOwners = {
@@ -36,15 +38,18 @@ const mockOwners = {
   },
 };
 
-export const ProductDetail = ({ product, onBack }) => {
+export const ProductDetail = ({ onBack }) => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [selectedDates, setSelectedDates] = useState({ start: "", end: "" });
   const [isFavorited, setIsFavorited] = useState(false);
   const sliderRef = useRef();
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const owner = mockOwners[product.owner] || {};
+  const { id } = useParams();
 
-  // Keyboard navigation for slider
+  const { data: product, isLoading, error } = useGetProductByIdQuery(id);
+
+  const owner = mockOwners[product?.owner] || {};
+
+  // Hooks should always run regardless of loading/error state
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === "ArrowLeft") prevImage();
@@ -54,7 +59,6 @@ export const ProductDetail = ({ product, onBack }) => {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [currentImageIndex]);
 
-  // Swipe gestures for mobile
   useEffect(() => {
     const slider = sliderRef.current;
     if (!slider) return;
@@ -80,24 +84,14 @@ export const ProductDetail = ({ product, onBack }) => {
     };
   }, [currentImageIndex]);
 
-  // Lightbox keyboard navigation
-  useEffect(() => {
-    if (!lightboxOpen) return;
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") setLightboxOpen(false);
-      if (e.key === "ArrowLeft") prevImage();
-      if (e.key === "ArrowRight") nextImage();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [lightboxOpen, currentImageIndex]);
-
   const nextImage = () => {
+    if (!product?.images) return;
     setCurrentImageIndex((prev) =>
       prev === product.images.length - 1 ? 0 : prev + 1
     );
   };
   const prevImage = () => {
+    if (!product?.images) return;
     setCurrentImageIndex((prev) =>
       prev === 0 ? product.images.length - 1 : prev - 1
     );
@@ -110,7 +104,14 @@ export const ProductDetail = ({ product, onBack }) => {
     const diffTime = Math.abs(end.getTime() - start.getTime());
     return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
   };
-  const totalPrice = calculateDays() * product.price;
+
+  const totalPrice = product ? calculateDays() * product.price : 0;
+
+  // Now conditionally render JSX, not hooks
+  if (isLoading) return <Loader />;
+  if (error)
+    return <div className="text-red-500">Error loading product details.</div>;
+  if (!product) return <div className="text-red-500">Product not found.</div>;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900">
@@ -122,9 +123,9 @@ export const ProductDetail = ({ product, onBack }) => {
           <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
           <span>Back to Browse</span>
         </button>
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-12">
           {/* Left: Images, Info, Owner (3/4) */}
-          <div className="lg:col-span-3 space-y-8">
+          <div className="lg:col-span-2 space-y-8">
             {/* Image Gallery */}
             <Card className="p-0 overflow-hidden">
               <div
@@ -135,17 +136,21 @@ export const ProductDetail = ({ product, onBack }) => {
               >
                 <div
                   className="aspect-video bg-gray-800 rounded-xl overflow-hidden flex items-center justify-center cursor-pointer"
-                  onClick={() => setLightboxOpen(true)}
+                  // onClick={() => setLightboxOpen(true)}
                   aria-label="Open image in full screen"
                   tabIndex={0}
                 >
                   <img
-                    src={product.images[currentImageIndex]}
+                    src={
+                      product.images && product.images[0]
+                        ? product?.images?.[currentImageIndex]
+                        : "https://via.placeholder.com/400x300?text=No+Image"
+                    }
                     alt={product.title}
-                    className="w-full h-full object-cover max-h-[500px]"
+                    className="w-full h-full object-cover max-h-[400px]"
                   />
                   {/* Image Navigation */}
-                  {product.images.length > 1 && (
+                  {product?.images?.length > 1 && (
                     <>
                       <button
                         onClick={prevImage}
@@ -164,7 +169,7 @@ export const ProductDetail = ({ product, onBack }) => {
                     </>
                   )}
                   {/* Image Indicators */}
-                  {product.images.length > 1 && (
+                  {product?.images?.length > 1 && (
                     <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex space-x-2">
                       {product.images.map((_, index) => (
                         <button
@@ -206,7 +211,7 @@ export const ProductDetail = ({ product, onBack }) => {
                   </div>
                 </div>
                 {/* Thumbnail Strip */}
-                {product.images.length > 1 && (
+                {product?.images?.length > 1 && (
                   <div className="flex space-x-2 mt-4 px-4 pb-4 overflow-x-auto">
                     {product.images.map((img, index) => (
                       <button
@@ -313,7 +318,7 @@ export const ProductDetail = ({ product, onBack }) => {
               <div className="space-y-4">
                 <div className="flex items-center space-x-4">
                   <img
-                    src={owner.avatar}
+                    src={owner?.avatar}
                     alt={owner.name}
                     className="w-12 h-12 sm:w-16 sm:h-16 rounded-full object-cover border-2 border-emerald-400/30"
                   />
@@ -370,7 +375,7 @@ export const ProductDetail = ({ product, onBack }) => {
 
           {/* Right: Order Form (1/4) */}
           <div className="lg:col-span-1 space-y-8">
-            <Card className="p-6 sticky top-28">
+            <Card className="p-6 sticky top-28 z-10">
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg sm:text-xl font-bold text-white">
@@ -469,7 +474,7 @@ export const ProductDetail = ({ product, onBack }) => {
             </Card>
 
             {/* Safety & Trust */}
-            <Card className="p-6">
+            <Card className="p-6 z-0">
               <h3 className="text-base sm:text-lg font-bold text-white mb-4">
                 Safety & Trust
               </h3>
@@ -496,41 +501,6 @@ export const ProductDetail = ({ product, onBack }) => {
             </Card>
           </div>
         </div>
-        {/* Lightbox Modal */}
-        {lightboxOpen && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 animate-fadeIn"
-            aria-modal="true"
-            role="dialog"
-          >
-            <button
-              className="absolute top-4 right-4 text-white text-2xl bg-black/60 rounded-full p-2 hover:bg-black/80 transition"
-              onClick={() => setLightboxOpen(false)}
-              aria-label="Close full screen image"
-            >
-              &times;
-            </button>
-            <button
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-white text-2xl bg-black/60 rounded-full p-2 hover:bg-black/80 transition"
-              onClick={prevImage}
-              aria-label="Previous image"
-            >
-              <ChevronLeft className="w-6 h-6" />
-            </button>
-            <img
-              src={product.images[currentImageIndex]}
-              alt={product.title}
-              className="max-h-[80vh] max-w-[90vw] rounded-xl shadow-2xl"
-            />
-            <button
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-white text-2xl bg-black/60 rounded-full p-2 hover:bg-black/80 transition"
-              onClick={nextImage}
-              aria-label="Next image"
-            >
-              <ChevronRight className="w-6 h-6" />
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );
