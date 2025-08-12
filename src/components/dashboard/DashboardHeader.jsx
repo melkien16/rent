@@ -1,9 +1,25 @@
 import React from "react";
 import { Bell, Search, LogOut, Menu } from "lucide-react";
-import { useAuth } from "../../contexts/AuthContext";
+import { useSelector, useDispatch } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import { logout } from "../../slices/authSlice";
+import { useLogoutMutation } from "../../slices/usersApiSlice";
 
 export const DashboardHeader = ({ onToggleSidebar, title }) => {
-  const { user, logout } = useAuth();
+  const { userInfo } = useSelector((state) => state.auth);
+  const [logoutApi] = useLogoutMutation();
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+
+  const logoutHandler = async () => {
+    try {
+      await logoutApi().unwrap();
+      navigate("/");
+      dispatch(logout());
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
+  };
 
   return (
     <header className="bg-black/90 backdrop-blur-md border-b border-white/10 px-4 sm:px-6 py-3 sm:py-4">
@@ -43,17 +59,17 @@ export const DashboardHeader = ({ onToggleSidebar, title }) => {
           <div className="flex items-center space-x-2 sm:space-x-3">
             <img
               src={
-                user?.avatar ||
+                userInfo?.avatar ||
                 "https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=150"
               }
-              alt={user?.name}
+              alt={userInfo?.name}
               className="w-6 h-6 sm:w-8 sm:h-8 rounded-full object-cover"
             />
             <span className="hidden sm:block text-white font-medium text-sm lg:text-base truncate max-w-24 lg:max-w-none">
-              {user?.name}
+              {userInfo?.name}
             </span>
             <button
-              onClick={logout}
+              onClick={logoutHandler}
               className="p-1 sm:p-2 rounded-lg hover:bg-red-500/20 transition-colors text-gray-400 hover:text-red-400"
               title="Logout"
             >
