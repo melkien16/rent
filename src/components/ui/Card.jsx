@@ -8,7 +8,7 @@ export const Card = ({ children, className = "", hover = true, ...props }) => {
       shadow-xl shadow-black/20
       ${
         hover
-          ? "hover:bg-white/10 hover:border-white/20 hover:scale-105 hover:shadow-emerald-400/10 transition-all duration-300"
+          ? "hover:bg-white/5 hover:border-white/10 hover:scale-100 hover:shadow-emerald-400/10 transition-all duration-300"
           : ""
       }
       ${className}
