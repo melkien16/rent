@@ -164,7 +164,7 @@ export const Hero = () => {
           </div>
 
           {/* Enhanced Stats - Mobile optimized grid */}
-          <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:gap-8 max-w-4xl mx-auto">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-6 max-w-4xl mx-auto">
             <div className="text-center">
               <div className="flex items-center justify-center mb-2">
                 <Users className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400 mr-2" />
@@ -236,11 +236,8 @@ export const Hero = () => {
       {/* Enhanced Scroll Indicator */}
       <div className="absolute bottom-4 sm:bottom-8 left-1/2 transform -translate-x-1/2">
         <div className="group cursor-pointer">
-          <div className="w-6 h-10 sm:w-8 sm:h-12 border-2 border-white/30 rounded-full flex justify-center backdrop-blur-sm bg-white/5">
+          <div className="hover:cursor-pointer w-6 h-10 sm:w-8 sm:h-12 border-2 border-white/30 rounded-full flex justify-center backdrop-blur-sm bg-white/5">
             <div className="w-1 h-3 sm:h-4 bg-gradient-to-b from-emerald-400 to-blue-400 rounded-full mt-2 animate-bounce group-hover:animate-pulse"></div>
-          </div>
-          <div className="text-white/50 text-xs mt-2 text-center animate-pulse hidden sm:block">
-            Scroll to explore
           </div>
         </div>
       </div>
