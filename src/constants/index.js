@@ -1,6 +1,6 @@
 export const BASE_URL = "";
 export const PRODUCTS_URL = "/api/items";
-export const PRODUCTS_TOP_URL = "/api/products/top";
+export const CATEGORIES_URL = "/api/categories";
 export const PRODUCTS_ADMIN_URL = "/api/products/admin";
 export const PRODUCT_DETAILS_URL = "/api/products/";
 export const USERS_URL = "/api/users";
