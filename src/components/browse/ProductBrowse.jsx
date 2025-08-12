@@ -1,4 +1,8 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useGetProductsQuery } from "../../slices/productsApiSlice";
+import Loader from "../ui/Loader";
+
 import {
   Search,
   Filter,
@@ -13,7 +17,7 @@ import {
 import { Card } from "../ui/Card";
 import { Navbar } from "../Navbar";
 
-export const ProductBrowse = ({ onProductClick, products }) => {
+export const ProductBrowse = () => {
   const [viewMode, setViewMode] = useState("grid");
   const [showFilters, setShowFilters] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -25,6 +29,13 @@ export const ProductBrowse = ({ onProductClick, products }) => {
     rating: 0,
     sortBy: "newest",
   });
+  const navigate = useNavigate();
+
+  // Fetch products using the API slice
+  const { data: products, isLoading } = useGetProductsQuery();
+  if (isLoading) {
+    return <Loader />;
+  }
 
   // Use products prop instead of internal mock data
   const mockProducts = products || [];
@@ -78,21 +89,23 @@ export const ProductBrowse = ({ onProductClick, products }) => {
           : product.availability.toLowerCase()
       );
     // Optionally, add location filter if you want
-    // const matchesLocation = !filters.location || product.location.toLowerCase().includes(filters.location.toLowerCase());
+    const matchesLocation =
+      !filters.location ||
+      product.location.toLowerCase().includes(filters.location.toLowerCase());
     return (
       matchesSearch &&
       matchesCategory &&
       matchesPrice &&
       matchesRating &&
-      matchesAvailability
-      // && matchesLocation
+      matchesAvailability &&
+      matchesLocation
     );
   });
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900">
       {/* Navbar */}
-      <Navbar onBrowseClick={() => {}} />
+      <Navbar />
 
       <div className="w-full max-w-[95%] mx-auto px-4 sm:px-6 lg:px-8 py-8 pt-24">
         {/* Header */}
@@ -344,17 +357,17 @@ export const ProductBrowse = ({ onProductClick, products }) => {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4 lg:gap-6">
                 {filteredProducts.map((product) => (
                   <Card
-                    key={product.id}
+                    key={product._id}
                     className="group cursor-pointer"
                     onClick={() => {
-                      onProductClick(product);
+                      navigate(`/items/${product._id}`);
                       setShowFilters(false);
                     }}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
-                        onProductClick(product);
+                        navigate(`/items/${product._id}`);
                         setShowFilters(false);
                       }
                     }}
@@ -435,17 +448,17 @@ export const ProductBrowse = ({ onProductClick, products }) => {
               <div className="space-y-4">
                 {filteredProducts.map((product) => (
                   <Card
-                    key={product.id}
+                    key={product._id}
                     className="group cursor-pointer"
                     onClick={() => {
-                      onProductClick(product);
+                      navigate(`/items/${product._id}`);
                       setShowFilters(false);
                     }}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
-                        onProductClick(product);
+                        navigate(`/items/${product._id}`);
                         setShowFilters(false);
                       }
                     }}
