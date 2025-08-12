@@ -1,5 +1,6 @@
 import React from "react";
 import { ToastContainer } from "react-toastify";
+import { useSelector, Provider } from "react-redux";
 import "react-toastify/dist/ReactToastify.css";
 
 import {
@@ -10,9 +11,7 @@ import {
   useLocation,
   Navigate,
 } from "react-router-dom";
-import { Provider } from "react-redux";
 import store from "./store";
-import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { SignIn } from "./components/auth/SignIn";
 import { SignUp } from "./components/auth/SignUp";
 import { UserDashboard } from "./components/dashboard/UserDashboard";
@@ -23,11 +22,11 @@ import { Navbar } from "./components/Navbar";
 import { Footer } from "./components/Footer";
 import { Support } from "./components/Support";
 import NotFound from "./components/NotFound";
-import { mockProducts, mockUsers } from "./dummydata";
 import ProductDetailWrapper from "./helper/ProductsDetailWrapper";
+import Loader from "./components/ui/Loader";
 
 const AppRoutes = () => {
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const isLoading = true;
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -36,17 +35,8 @@ const AppRoutes = () => {
     location.pathname.startsWith("/user") ||
     location.pathname.startsWith("/admin");
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 bg-gradient-to-br from-emerald-400 to-emerald-500 rounded-xl flex items-center justify-center mx-auto mb-4 animate-pulse">
-            <span className="text-black font-bold">RS</span>
-          </div>
-          <p className="text-white">Loading...</p>
-        </div>
-      </div>
-    );
+  {
+    isLoading && <Loader />;
   }
 
   return (
@@ -76,18 +66,8 @@ const AppRoutes = () => {
           path="/signup"
           element={<SignUp onSwitchToSignIn={() => navigate("/signin")} />}
         />
-        <Route
-          path="/browse-items"
-          element={
-            <ProductBrowse
-              onProductClick={(product) =>
-                navigate(`/browse-items/${product.id}`)
-              }
-              products={mockProducts}
-            />
-          }
-        />
-        <Route path="/browse-items/:id" element={<ProductDetailWrapper />} />
+        <Route path="/items" element={<ProductBrowse />} />
+        <Route path="/items/:id" element={<ProductDetailWrapper />} />
         <Route
           path="/user"
           element={
@@ -115,20 +95,17 @@ const AppRoutes = () => {
 };
 
 function PrivateRoute({ children }) {
-  const { isAuthenticated, isLoading } = useAuth();
-  if (isLoading) return null;
-  return isAuthenticated ? children : <Navigate to="/signin" replace />;
+  const { userInfo } = useSelector((state) => state.auth);
+  return userInfo ? children : <Navigate to="/signin" replace />;
 }
 
 function App() {
   return (
-    <AuthProvider mockUsers={mockUsers}>
-      <Provider store={store}>
-        <Router>
-          <AppRoutes />
-        </Router>
-      </Provider>
-    </AuthProvider>
+    <Provider store={store}>
+      <Router>
+        <AppRoutes />
+      </Router>
+    </Provider>
   );
 }
 
