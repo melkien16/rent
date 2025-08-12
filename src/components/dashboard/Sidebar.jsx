@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { useSelector } from "react-redux";
 import {
   LayoutDashboard,
   Package,
@@ -19,13 +20,12 @@ import {
   FileText,
   HelpCircle,
 } from "lucide-react";
-import { useAuth } from "../../contexts/AuthContext";
 
 export const Sidebar = ({
   activeSection,
   onSectionChange,
 }) => {
-  const { user } = useAuth();
+  const { userInfo } = useSelector((state) => state.auth);
 
   const userMenuItems = [
     { id: "overview", label: "Dashboard", icon: LayoutDashboard },
@@ -57,7 +57,7 @@ export const Sidebar = ({
     { id: "settings", label: "Platform Settings", icon: Settings },
   ];
 
-  const menuItems = user?.role === "admin" ? adminMenuItems : userMenuItems;
+  const menuItems = userInfo?.isAdmin ? adminMenuItems : userMenuItems;
 
   return (
     <div className="h-full bg-black/90 backdrop-blur-md border-r border-white/10 transition-all duration-300 z-40 flex flex-col">
@@ -96,24 +96,24 @@ export const Sidebar = ({
       </nav>
 
       {/* User Info */}
-      {user && (
+      {userInfo && (
         <div className="p-2 sm:p-4 border-t border-white/10 flex-shrink-0">
           <div className="bg-white/5 rounded-xl p-2 sm:p-3 border border-white/10">
             <div className="flex items-center space-x-2 sm:space-x-3">
               <img
                 src={
-                  user.avatar ||
+                  userInfo.avatar ||
                   "https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=150"
                 }
-                alt={user.name}
+                alt={userInfo.name}
                 className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover flex-shrink-0"
               />
               <div className="flex-1 min-w-0">
                 <p className="text-white font-medium truncate text-xs sm:text-sm">
-                  {user.name}
+                  {userInfo.name}
                 </p>
                 <p className="text-gray-400 text-xs capitalize truncate">
-                  {user.role}
+                  {userInfo.role}
                 </p>
               </div>
             </div>
