@@ -1,28 +1,46 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Eye, EyeOff, Mail, Lock, Zap } from "lucide-react";
-import { useAuth } from "../../contexts/AuthContext";
-import { Button } from "../ui/Button";
-import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 
-export const SignIn = ({ onSwitchToSignUp }) => {
-  const { login, isLoading } = useAuth();
-  const navigate = useNavigate();
+import { Button } from "../ui/Button";
+import { useNavigate, useLocation, Link } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { useLoginMutation } from "../../slices/usersApiSlice";
+import { setCredentials } from "../../slices/authSlice";
+import Loader from "../ui/Loader";
+
+export const SignIn = () => {
+  const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   });
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const { search } = useLocation();
+
+  const [login, { isLoading, error }] = useLoginMutation();
+  const { userInfo } = useSelector((state) => state.auth);
+
+  const sp = new URLSearchParams(search);
+  const redirect = sp.get("redirect") || "/";
+
+  useEffect(() => {
+    if (userInfo) {
+      navigate(redirect);
+    }
+  }, [userInfo, navigate, redirect]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
-
+    const { email, password } = formData;
     try {
-      await login(formData);
-      navigate("/"); // Redirect to home after successful login
+      const res = await login({ email, password }).unwrap();
+      dispatch(setCredentials(res));
+      console.log("Login successful:", res);
+      navigate(redirect || "/user"); // fallback if redirect undefined
     } catch (err) {
-      setError("Invalid credentials. Please try again.");
+      toast.error(err?.data?.message || err.error || "Login failed");
     }
   };
 
@@ -31,55 +49,6 @@ export const SignIn = ({ onSwitchToSignUp }) => {
       {/* Background Effects */}
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(16,185,129,0.1),transparent_50%)]"></div>
       <div className="absolute top-1/4 right-1/4 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl animate-pulse"></div>
-
-      {isLoading && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-          <div className="flex flex-col items-center">
-            <svg
-              className="animate-spin h-20 w-20 text-emerald-400 mb-6"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              ></circle>
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8v8z"
-              ></path>
-            </svg>
-            <span className="text-white text-xl font-semibold animate-pulse">
-              Authenticating, please wait...
-            </span>
-          </div>
-        </div>
-      )}
-
-      {error && (
-        <div className="fixed top-24 left-1/2 transform -translate-x-1/2 z-50 bg-gradient-to-r from-red-500/90 to-pink-500/90 border border-red-400/80 rounded-2xl p-5 shadow-2xl flex items-center gap-4 animate-shake">
-          <svg
-            className="w-8 h-8 text-white"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M12 9v2m0 4h.01M21 12A9 9 0 113 12a9 9 0 0118 0z"
-            />
-          </svg>
-          <p className="text-white text-lg font-bold drop-shadow">{error}</p>
-        </div>
-      )}
 
       <div className="relative z-10 w-full max-w-md mx-auto">
         {/* Logo */}
@@ -98,26 +67,6 @@ export const SignIn = ({ onSwitchToSignUp }) => {
           <h2 className="text-2xl font-bold text-white mb-6 text-center">
             Sign In
           </h2>
-
-          {/* Error message always visible and prominent */}
-          {error && (
-            <div className="bg-gradient-to-r from-red-500/80 to-pink-500/80 border border-red-400/60 rounded-xl p-4 mb-6 shadow-lg flex items-center gap-3 animate-shake">
-              <svg
-                className="w-6 h-6 text-white"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 9v2m0 4h.01M21 12A9 9 0 113 12a9 9 0 0118 0z"
-                />
-              </svg>
-              <p className="text-white text-base font-medium">{error}</p>
-            </div>
-          )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Email Input */}
@@ -187,20 +136,22 @@ export const SignIn = ({ onSwitchToSignUp }) => {
               size="lg"
               className="w-full"
               onClick={handleSubmit}
+              disabled={isLoading}
             >
               {isLoading ? "Signing In..." : "Sign In"}
             </Button>
+            { isLoading && <Loader /> }
           </form>
 
           {/* Switch to Sign Up */}
           <div className="mt-6 text-center">
             <span className="text-gray-400">Don't have an account? </span>
-            <button
-              onClick={onSwitchToSignUp}
+            <Link
+              to = {`${redirect ? `/signup?redirect=${redirect}` : "/signup"}`}
               className="text-emerald-400 hover:text-emerald-300 font-medium transition-colors"
             >
               Sign up
-            </button>
+            </Link>
           </div>
         </div>
       </div>
